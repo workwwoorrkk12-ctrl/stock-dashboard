@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Sparkline from "./Sparkline";
 import {
   TickerBar,
-  MarketInsights,
   TechnicalOutlook,
   MoversNews,
   getMovers,
@@ -280,37 +279,22 @@ export default function Page() {
         </div>
       </div>
 
-      <MarketInsights
-        quotes={quotes}
-        groups={{
-          usIndices: US_INDICES,
-          krIndices: KR_INDICES,
-          usStocks: US_STOCKS,
-          krStocks: KR_STOCKS,
-          fx: FX,
-        }}
-      />
+      <div className="market-panel">
+        <div className="section-title">미국 주요 지수</div>
+        <div className="grid idx">{renderCards(US_INDICES)}</div>
 
-      <MoversNews
-        movers={getMovers(quotes, ALL, MOVE_THRESHOLD)}
-        news={news}
-        threshold={MOVE_THRESHOLD}
-      />
+        <div className="section-title">미국 대표 종목</div>
+        <div className="grid eq">{renderCards(US_STOCKS)}</div>
 
-      <div className="section-title">미국 주요 지수</div>
-      <div className="grid idx">{renderCards(US_INDICES)}</div>
+        <div className="section-title">한국 주요 지수</div>
+        <div className="grid idx">{renderCards(KR_INDICES)}</div>
 
-      <div className="section-title">미국 대표 종목</div>
-      <div className="grid eq">{renderCards(US_STOCKS)}</div>
+        <div className="section-title">한국 대표 종목</div>
+        <div className="grid eq">{renderCards(KR_STOCKS)}</div>
 
-      <div className="section-title">한국 주요 지수</div>
-      <div className="grid idx">{renderCards(KR_INDICES)}</div>
-
-      <div className="section-title">한국 대표 종목</div>
-      <div className="grid eq">{renderCards(KR_STOCKS)}</div>
-
-      <div className="section-title">환율</div>
-      <div className="grid idx">{renderCards(FX)}</div>
+        <div className="section-title">환율</div>
+        <div className="grid idx">{renderCards(FX)}</div>
+      </div>
 
       {selected ? (
         <div className="chart-panel">
@@ -366,6 +350,12 @@ export default function Page() {
           ▸ 카드를 클릭하면 가격 추이 차트가 열립니다.
         </div>
       )}
+
+      <MoversNews
+        movers={getMovers(quotes, ALL, MOVE_THRESHOLD)}
+        news={news}
+        threshold={MOVE_THRESHOLD}
+      />
 
       <div className="foot">
         데이터: Yahoo Finance 공개 chart 엔드포인트 (API 키 불필요) · 표시 항목{" "}

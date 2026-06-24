@@ -16,125 +16,6 @@ function signFmt(v, digits = 2) {
   return `${v >= 0 ? "+" : "-"}${fmt(Math.abs(v), digits)}`;
 }
 
-// ── 시장 요약(폭/평균/리더) ──────────────────────────
-function summarize(symbols, quotes) {
-  const arr = symbols.map((s) => quotes[s]).filter((q) => q && q.ok);
-  const up = arr.filter((q) => q.change > 0).length;
-  const down = arr.filter((q) => q.change < 0).length;
-  const flat = arr.length - up - down;
-  const avg =
-    arr.length > 0
-      ? arr.reduce((a, q) => a + (q.changePct || 0), 0) / arr.length
-      : null;
-  return { n: arr.length, up, down, flat, avg };
-}
-
-export function buildMarketInsights(quotes, groups) {
-  const { usIndices, krIndices, usStocks, krStocks, fx } = groups;
-
-  const usIdx = summarize(usIndices.map((c) => c.symbol), quotes);
-  const krIdx = summarize(krIndices.map((c) => c.symbol), quotes);
-  const usEq = summarize(usStocks.map((c) => c.symbol), quotes);
-  const krEq = summarize(krStocks.map((c) => c.symbol), quotes);
-
-  // 전 종목 등락률 리더/래거드
-  const eq = [...usStocks, ...krStocks]
-    .map((c) => ({ cfg: c, q: quotes[c.symbol] }))
-    .filter((x) => x.q && x.q.ok && x.q.changePct != null);
-  eq.sort((a, b) => b.q.changePct - a.q.changePct);
-  const top = eq[0];
-  const bottom = eq[eq.length - 1];
-
-  const fxQ = quotes[fx[0].symbol];
-
-  const insights = [];
-
-  // 1) 미국 지수 기조
-  if (usIdx.n > 0) {
-    insights.push({
-      tone: usIdx.avg > 0 ? "up" : usIdx.avg < 0 ? "down" : "flat",
-      title: "미국 지수 기조",
-      body: `3대 지수 평균 ${signFmt(usIdx.avg)}% · 상승 ${usIdx.up} / 하락 ${usIdx.down}`,
-    });
-  }
-
-  // 2) 한국 지수 기조
-  if (krIdx.n > 0) {
-    insights.push({
-      tone: krIdx.avg > 0 ? "up" : krIdx.avg < 0 ? "down" : "flat",
-      title: "한국 지수 기조",
-      body: `코스피·코스닥 평균 ${signFmt(krIdx.avg)}%`,
-    });
-  }
-
-  // 3) 종목 시장 폭(breadth)
-  const eqUp = usEq.up + krEq.up;
-  const eqDown = usEq.down + krEq.down;
-  const eqN = usEq.n + krEq.n;
-  if (eqN > 0) {
-    const ratio = eqN ? Math.round((eqUp / eqN) * 100) : 0;
-    insights.push({
-      tone: eqUp > eqDown ? "up" : eqUp < eqDown ? "down" : "flat",
-      title: "종목 시장 폭",
-      body: `대표 종목 ${eqN}개 중 상승 ${eqUp} · 하락 ${eqDown} (상승 비중 ${ratio}%)`,
-    });
-  }
-
-  // 4) 미국 vs 한국 상대 강도
-  if (usEq.n > 0 && krEq.n > 0) {
-    const diff = usEq.avg - krEq.avg;
-    insights.push({
-      tone: "flat",
-      title: "미국 vs 한국 (종목 평균)",
-      body: `미국 ${signFmt(usEq.avg)}% · 한국 ${signFmt(krEq.avg)}% → ${
-        diff >= 0 ? "미국" : "한국"
-      } 우위 (${signFmt(Math.abs(diff))}%p)`,
-    });
-  }
-
-  // 5) 리더 / 래거드
-  if (top && bottom && top.cfg.symbol !== bottom.cfg.symbol) {
-    insights.push({
-      tone: "up",
-      title: "최고 상승",
-      body: `${top.cfg.label} ${signFmt(top.q.changePct)}%`,
-    });
-    insights.push({
-      tone: "down",
-      title: "최고 하락",
-      body: `${bottom.cfg.label} ${signFmt(bottom.q.changePct)}%`,
-    });
-  }
-
-  // 6) 환율
-  if (fxQ && fxQ.ok) {
-    insights.push({
-      tone: fxQ.change > 0 ? "down" : fxQ.change < 0 ? "up" : "flat",
-      title: "원/달러 환율",
-      body: `${fmt(fxQ.price)}원 (${signFmt(fxQ.changePct)}%) · ${
-        fxQ.change > 0 ? "원화 약세(달러 강세)" : fxQ.change < 0 ? "원화 강세(달러 약세)" : "보합"
-      }`,
-    });
-  }
-
-  // 7) 종합 리스크 읽기 (지수 평균 + 종목 폭 기반, 휴리스틱)
-  const idxAvg =
-    [usIdx.avg, krIdx.avg].filter((v) => v != null).reduce((a, b) => a + b, 0) /
-    Math.max(1, [usIdx.avg, krIdx.avg].filter((v) => v != null).length);
-  const breadthPos = eqN ? eqUp / eqN : 0.5;
-  let risk = "중립";
-  let riskTone = "flat";
-  if (idxAvg > 0.1 && breadthPos > 0.55) {
-    risk = "위험 선호 (리스크 온)";
-    riskTone = "up";
-  } else if (idxAvg < -0.1 && breadthPos < 0.45) {
-    risk = "위험 회피 (리스크 오프)";
-    riskTone = "down";
-  }
-
-  return { insights, risk, riskTone };
-}
-
 // ── 종목 기술 신호(실데이터 기반) ───────────────────────
 export function buildTechnical(points, q, rangeLabel, digits = 2) {
   if (!points || points.length < 3) return null;
@@ -249,45 +130,6 @@ export function TickerBar({ quotes, items, onSelect }) {
   );
 }
 
-// ── 컴포넌트 ───────────────────────────────────────
-export function MarketInsights({ quotes, groups }) {
-  const ready = Object.values(quotes).some((q) => q && q.ok);
-  if (!ready) {
-    return (
-      <div className="insights">
-        <div className="insights-head">
-          <span className="ins-title">마켓 인사이트</span>
-        </div>
-        <div className="skeleton" style={{ padding: "8px 2px" }}>
-          데이터 수집 중…
-        </div>
-      </div>
-    );
-  }
-
-  const { insights, risk, riskTone } = buildMarketInsights(quotes, groups);
-
-  return (
-    <div className="insights">
-      <div className="insights-head">
-        <span className="ins-title">마켓 인사이트</span>
-        <span className={`risk-badge ${riskTone}`}>종합: {risk}</span>
-      </div>
-      <div className="ins-grid">
-        {insights.map((it, i) => (
-          <div key={i} className={`ins-card ${it.tone}`}>
-            <div className="ins-card-title">{it.title}</div>
-            <div className="ins-card-body">{it.body}</div>
-          </div>
-        ))}
-      </div>
-      <div className="ins-note">
-        ※ 실제 시세로 계산한 요약 지표입니다. 미래 가격 예측이나 투자 권유가 아닙니다.
-      </div>
-    </div>
-  );
-}
-
 // ── ±N% 급등락 종목 + 뉴스 근거 ──────────────────────
 export function getMovers(quotes, configs, threshold) {
   return configs
@@ -305,18 +147,9 @@ export function newsQuery(cfg) {
   return `${cfg.label} 주가`;
 }
 
-function timeAgo(ts) {
-  if (!ts) return "";
-  const s = (Date.now() - ts) / 1000;
-  if (s < 60) return "방금";
-  if (s < 3600) return `${Math.round(s / 60)}분 전`;
-  if (s < 86400) return `${Math.round(s / 3600)}시간 전`;
-  return `${Math.round(s / 86400)}일 전`;
-}
-
-// 실데이터(시세 지표 + 실제 헤드라인)에서 결정적으로 도출하는 2줄 근거 분석 / 2줄 전략.
+// 실데이터(시세 지표)에서 결정적으로 도출하는 한 줄 근거 요약 + 버핏식 전략.
 // 미래를 지어내지 않으며, 전략은 규칙 기반 "참고 시나리오"로 표기한다.
-function moverBrief(q, n) {
+function moverBrief(q) {
   const dir = q.change > 0 ? "상승" : "하락";
   const pos52 =
     q.week52High != null && q.week52Low != null && q.week52High > q.week52Low
@@ -327,26 +160,12 @@ function moverBrief(q, n) {
       ? ((q.dayHigh - q.dayLow) / q.dayLow) * 100
       : null;
 
-  // ── 근거 분석 2줄 ──
+  // ── 근거 분석: 한 줄 요약 ──
   const facts =
     `오늘 ${signFmt(q.changePct)}% ${dir}` +
     (dayRange != null ? `, 일중 변동폭 ${fmt(dayRange, 1)}%` : "") +
     (pos52 != null ? `, 52주 범위 ${Math.round(pos52)}% 지점` : "") +
     ".";
-
-  let ground;
-  const items = n && n.items ? n.items : [];
-  if (!n || n.loading) {
-    ground = "관련 보도 확인 중…";
-  } else if (items.length > 0) {
-    ground =
-      `관련 보도: “${items[0].title}”` +
-      (items[0].source ? ` (${items[0].source})` : "") +
-      (items.length > 1 ? ` 외 ${items.length - 1}건` : "") +
-      ".";
-  } else {
-    ground = "관련 보도를 찾지 못해 시세 데이터 기준으로만 해석했습니다.";
-  }
 
   // ── 워런 버핏식 전략 2줄 (그의 공개 원칙을 실데이터 상황에 적용) ──
   // 원칙: 안전마진 · 내재가치 · 경제적 해자 · 장기보유 · "남들이 공포에 떨 때 욕심내라"
@@ -380,14 +199,14 @@ function moverBrief(q, n) {
   const disclaimer =
     "워런 버핏의 공개된 투자 원칙(안전마진·내재가치·장기보유)을 실데이터 상황에 적용한 해석입니다. 버핏 본인의 개별 종목 의견이 아니며, 투자 권유가 아닙니다.";
 
-  return { facts, ground, buffettL1, buffettL2, disclaimer };
+  return { facts, buffettL1, buffettL2, disclaimer };
 }
 
 export function MoversNews({ movers, news, threshold }) {
   return (
     <div className="movers">
       <div className="insights-head">
-        <span className="ins-title">급등·급락 근거 (±{threshold}% 이상)</span>
+        <span className="ins-title">워렌버핏의 팁!</span>
         <span className="risk-badge flat">{movers.length}개 종목</span>
       </div>
 
@@ -401,7 +220,8 @@ export function MoversNews({ movers, news, threshold }) {
           {movers.map(({ cfg, q }) => {
             const dir = q.change > 0 ? "up" : q.change < 0 ? "down" : "flat";
             const n = news[cfg.symbol];
-            const brief = moverBrief(q, n);
+            const brief = moverBrief(q);
+            const items = n && n.items ? n.items : [];
             return (
               <div key={cfg.symbol} className={`mover-card ${dir}`}>
                 <div className="mover-head">
@@ -417,9 +237,30 @@ export function MoversNews({ movers, news, threshold }) {
                 </div>
 
                 <div className="brief-block">
-                  <span className="brief-label analysis">근거 분석</span>
+                  <div className="brief-row">
+                    <span className="brief-label analysis">근거 분석</span>
+                    <div className="news-tags">
+                      {!n || n.loading ? (
+                        <span className="news-tag muted">확인 중…</span>
+                      ) : items.length === 0 ? (
+                        <span className="news-tag muted">뉴스 없음</span>
+                      ) : (
+                        items.map((it, i) => (
+                          <a
+                            key={i}
+                            className="news-tag"
+                            href={it.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={it.title}
+                          >
+                            📰 {it.source || `기사 ${i + 1}`}
+                          </a>
+                        ))
+                      )}
+                    </div>
+                  </div>
                   <p>{brief.facts}</p>
-                  <p>{brief.ground}</p>
                 </div>
 
                 <div className="brief-block">
@@ -428,26 +269,6 @@ export function MoversNews({ movers, news, threshold }) {
                   <p>{brief.buffettL2}</p>
                   <p className="muted-line">{brief.disclaimer}</p>
                 </div>
-
-                {!n || n.loading ? (
-                  <div className="news-loading">관련 뉴스 불러오는 중…</div>
-                ) : n.error || !n.items || n.items.length === 0 ? (
-                  <div className="news-loading">관련 뉴스를 찾지 못했습니다.</div>
-                ) : (
-                  <ul className="news-list">
-                    {n.items.map((it, i) => (
-                      <li key={i}>
-                        <a href={it.link} target="_blank" rel="noopener noreferrer">
-                          {it.title}
-                        </a>
-                        <span className="news-meta">
-                          {it.source || ""}
-                          {it.pubDate ? ` · ${timeAgo(it.pubDate)}` : ""}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
               </div>
             );
           })}

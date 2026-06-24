@@ -393,6 +393,18 @@ body {
   font-size: 12px;
 }
 
+/* ── 시장 카드 컨테이너 ─────────────── */
+.market-panel {
+  margin-bottom: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #f8fafc, #f1f5f9);
+  padding: 6px 20px 20px;
+}
+.market-panel .section-title:first-child {
+  margin-top: 16px;
+}
+
 /* ── 마켓 인사이트 ──────────────────── */
 .insights {
   margin-bottom: 8px;
@@ -554,37 +566,43 @@ body {
   background: rgba(245, 158, 11, 0.14);
 }
 
-.news-list {
-  list-style: none;
-  margin: 6px 0 0;
-  padding: 8px 0 0;
-  border-top: 1px dashed var(--border);
-  display: grid;
-  gap: 9px;
-}
-.news-list li {
+/* 근거 분석 라벨 + 뉴스 태그 한 줄 배치 */
+.brief-row {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 5px;
 }
-.news-list a {
-  color: var(--text);
-  text-decoration: none;
-  font-size: 13px;
-  line-height: 1.4;
+.brief-row .brief-label {
+  margin-bottom: 0;
 }
-.news-list a:hover {
-  color: var(--accent);
-  text-decoration: underline;
+
+.news-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
 }
-.news-meta {
+.news-tag {
   font-size: 11px;
+  line-height: 1;
+  padding: 3px 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel-2);
   color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.news-loading {
-  font-size: 12px;
-  color: var(--muted);
-  padding: 4px 0;
+a.news-tag:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.news-tag.muted {
+  opacity: 0.7;
 }
 
 /* ── 기술적 신호 ────────────────────── */
