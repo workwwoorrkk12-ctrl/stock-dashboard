@@ -267,7 +267,7 @@ export default function Page() {
         <div className="brand">
           <span className="dot" />
           <span>
-            <b>GLOBAL MARKET</b> <span className="sub">// 실시간 터미널</span>
+            <b>나도 주식부자가 되고 싶다</b> <span className="sub">// 실시간 터미널</span>
           </span>
         </div>
         <div className="status">
