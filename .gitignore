@@ -1,0 +1,15 @@
+/node_modules
+/.next
+/out
+/build
+
+# logs
+*.log
+npm-debug.log*
+
+# vercel
+/.vercel
+
+# os / editor
+.DS_Store
+Thumbs.db
