@@ -688,6 +688,51 @@
   color: #a1a1a6;
 }
 
+/* ── YouTube-on-TV ─────────────────────────────── */
+.ytWrap {
+  position: relative;
+}
+.ytScreen {
+  position: absolute;
+  left: 4.2857%;
+  top: 4.8673%;
+  width: 91.4286%;
+  height: 79.646%;
+  border: 0;
+  border-radius: 4px;
+  background: #000;
+  display: block;
+}
+.ytBar {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+.ytInput {
+  flex: 1;
+  min-width: 0;
+  background: #17171a;
+  border: 1.5px solid #3a3a40;
+  border-radius: 24px;
+  padding: 10px 18px;
+  font-size: 13.5px;
+  color: #fff;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.ytInput::placeholder {
+  color: #6e6e73;
+}
+.ytInput:focus {
+  border-color: #7aa2ff;
+}
+.ytHint {
+  margin: 10px 4px 0;
+  font-size: 12px;
+  color: #6e6e73;
+}
+
 .gameBadges {
   display: flex;
   gap: 10px;

@@ -97,6 +97,78 @@ function Tv({ screen = "prism", height = 360 }) {
   );
 }
 
+/* ── TV with a live YouTube screen ── */
+function parseYouTubeId(text) {
+  const m = String(text).trim().match(
+    /(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})|^([\w-]{11})$/
+  );
+  return m ? m[1] || m[2] : null;
+}
+
+function TvYouTube() {
+  const [input, setInput] = useState("");
+  const [videoId, setVideoId] = useState("LXb3EKWsInQ"); // 4K HDR nature demo
+  const [error, setError] = useState(false);
+
+  const play = () => {
+    const id = parseYouTubeId(input);
+    if (id) {
+      setVideoId(id);
+      setError(false);
+      setInput("");
+    } else {
+      setError(true);
+    }
+  };
+
+  return (
+    <div>
+      <div className={s.ytWrap}>
+        <svg viewBox="0 0 700 452" style={{ width: "100%", height: "auto" }} aria-hidden>
+          <rect x="28" y="20" width="644" height="368" rx="6" fill="#0a0a0c" />
+          <rect x="30" y="22" width="640" height="360" rx="4" fill="#000" />
+          <rect x="318" y="388" width="64" height="10" rx="2" fill="#26262a" />
+          <path d="M270 398 h160 l26 34 h-212 Z" fill="#1c1c20" />
+          <ellipse cx="350" cy="440" rx="150" ry="7" fill="#000" opacity="0.12" />
+        </svg>
+        <iframe
+          className={s.ytScreen}
+          src={`https://www.youtube.com/embed/${videoId}?rel=0`}
+          title="YouTube player on Micro RGB TV"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowFullScreen
+        />
+      </div>
+      <form
+        className={s.ytBar}
+        onSubmit={(e) => {
+          e.preventDefault();
+          play();
+        }}
+      >
+        <input
+          className={s.ytInput}
+          value={input}
+          onChange={(e) => {
+            setInput(e.target.value);
+            setError(false);
+          }}
+          placeholder="유튜브 링크를 붙여넣으세요 · Paste a YouTube link"
+          aria-label="YouTube link"
+        />
+        <button type="submit" className={s.pillBlack}>
+          Play
+        </button>
+      </form>
+      <p className={s.ytHint}>
+        {error
+          ? "유튜브 링크를 인식하지 못했어요. 예: https://youtu.be/영상ID"
+          : "Watch it on Micro RGB — 링크를 넣고 Play를 누르면 TV에서 바로 재생됩니다."}
+      </p>
+    </div>
+  );
+}
+
 function TvSide() {
   return (
     <svg viewBox="0 0 700 452" style={{ width: "100%", height: "auto" }} role="img" aria-label="Monolith Edge design side profile">
@@ -508,7 +580,7 @@ export default function TvProductPage() {
                 <div className={s.stat}><b>4K</b><span>3,840 × 2,160 resolution</span></div>
               </div>
             </div>
-            <Tv screen="landscape" />
+            <TvYouTube />
           </div>
         </div>
       </section>
